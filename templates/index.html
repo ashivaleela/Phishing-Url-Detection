@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" class="bg-gradient-to-br from-blue-100 via-purple-100 to-blue-50 min-h-screen text-gray-900">
+<head>
+  <meta charset="UTF-8">
+  <title>Phishing URL Scanner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Custom glowing border and neon effects */
+    .neon {
+      border: 2px solid #8b5cf6;
+    }
+    .neon-green {
+      border: 2px solid #06b6d4;
+    }
+    .neon-red {
+      border: 2px solid #ef4444;
+    }
+
+    .cyber-grid {
+      background-image: repeating-linear-gradient(0deg, #8b5cf6 0px, #8b5cf6 1px, transparent 1px, transparent 32px),
+                        repeating-linear-gradient(90deg, #8b5cf6 0px, #8b5cf6 1px, transparent 1px, transparent 32px);
+      opacity: 0.04;
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .glow-particle {
+      position: absolute;
+      border-radius: 50%;
+      background: radial-gradient(circle, #8b5cf6 0%, transparent 80%);
+      opacity: 0.2;
+      pointer-events: none;
+      animation: float 6s infinite linear alternate;
+    }
+    @keyframes float {
+      0% { transform: translateY(0) scale(1);}
+      100% { transform: translateY(-40px) scale(1.2);}
+    }
+    .terminal-anim {
+      font-family: 'Fira Mono', 'Consolas', monospace;
+      letter-spacing: 0.05em;
+      overflow: hidden;
+      white-space: nowrap;
+      border-right: 2px solid #8b5cf6;
+      animation: typing 2.2s steps(22) 1s 1 normal both, blink-caret 0.7s step-end infinite;
+    }
+    @keyframes typing {
+      from { width: 0 }
+      to { width: 100% }
+    }
+    @keyframes blink-caret {
+      from, to { border-color: transparent }
+      50% { border-color: #8b5cf6 }
+    }
+    .fade-in {
+      animation: fadeIn 1s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+    .meter-fill {
+      transition: width 1.2s cubic-bezier(.4,0,.2,1);
+    }
+    .shield-anim {
+      animation: shieldPulse 2s infinite alternate;
+    }
+    @keyframes shieldPulse {
+      0% { filter: drop-shadow(0 0 8px #8b5cf6); }
+      100% { filter: drop-shadow(0 0 24px #8b5cf6); }
+    }
+    body {
+      background: linear-gradient(135deg, #e8f0ff 0%, #f0e8ff 100%);
+      color: #1a1a3e;
+      overflow-x: hidden;
+    }
+  </style>
+</head>
+<body class="relative min-h-screen">
+  <!-- Cyber grid background -->
+  <div class="cyber-grid"></div>
+  <!-- Glow particles -->
+  <div id="particles"></div>
+  <!-- Floating icons -->
+  <div class="absolute top-8 right-8 flex gap-4 z-10">
+    <span class="text-purple-600 text-2xl animate-pulse">🔒</span>
+    
+  </div>
+  <!-- Header -->
+  <header class="relative z-10 flex flex-col items-center pt-12 pb-4">
+    <div class="flex items-center gap-4">
+      <span class="shield-anim text-purple-600 text-5xl">🛡️</span>
+      <h1 class="text-4xl md:text-5xl font-bold tracking-wide text-purple-900">Phishing URL Scanner</h1>
+    </div>
+    <h2 class="mt-2 text-lg md:text-xl text-purple-700 font-mono glitch">Real-Time Threat Analysis System</h2>
+    <div class="mt-2">
+      <pre class="terminal-anim text-purple-600 text-sm">[ Cyber Shield Activated ]</pre>
+    </div>
+  </header>
+  <!-- Main Card -->
+  <main class="flex flex-col items-center justify-center z-10">
+    <div class="mt-6 w-full max-w-md px-4">
+      <div class="bg-white bg-opacity-80 rounded-2xl neon p-6 shadow-xl relative border-2 border-purple-400">
+        <form id="scanForm" method="POST" class="flex flex-col gap-4" onsubmit="return showLoading()">
+          <label for="urlInput" class="text-purple-700 font-semibold text-lg">Enter URL to Scan</label>
+          <input id="urlInput" name="url" type="url" required placeholder="https://example.com"
+            class="bg-purple-50 text-purple-900 neon-green rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-purple-600 transition-all duration-300 placeholder:text-purple-400 border-2 border-purple-300"
+            autocomplete="off">
+          <button id="scanBtn" type="submit"
+            class="bg-purple-600 neon text-white font-bold py-2 rounded-lg mt-2 transition-all duration-300 hover:bg-purple-700 hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+            Scan URL
+          </button>
+          <span class="text-xs text-purple-600 mt-1">Your data is not stored</span>
+        </form>
+      </div>
+    </div>
+    <!-- Loading Animation (shows while server processes request) -->
+    <div id="loadingAnim" class="mt-8 hidden flex-col items-center">
+      <div class="flex items-center gap-2">
+        <span class="animate-spin text-purple-600 text-3xl">🛡️</span>
+        <span class="animate-pulse text-purple-600 text-2xl">⏳</span>
+      </div>
+      <div class="mt-2 text-purple-700 font-mono text-lg glitch">Analyzing URL…</div>
+      <div class="mt-2 w-64 h-2 bg-purple-200 rounded-full overflow-hidden">
+        <div class="bg-gradient-to-r from-purple-600 to-cyan-500 h-2 w-0 meter-fill" id="loadingBar"></div>
+      </div>
+    </div>
+    <!-- Results Card (populated from server-side analysis) -->
+    <div id="resultCard" class="mt-8 fade-in w-full max-w-md px-4" {% if xx == -1 %}style="display:none"{% endif %}>
+      <div class="bg-white bg-opacity-85 rounded-2xl neon-green p-6 shadow-2xl relative border-2 border-cyan-400">
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center gap-2">
+            <span id="badge" class="{% if xx != -1 %}{% if xx >= 0.5 %}bg-green-500 neon-green text-white px-3 py-1 rounded-full font-bold text-sm border-2 border-green-600{% else %}bg-red-500 neon-red text-white px-3 py-1 rounded-full font-bold text-sm border-2 border-red-600{% endif %}{% else %}px-3 py-1 rounded-full font-bold text-sm{% endif %}">{% if xx != -1 %}{{ 'SAFE' if xx >= 0.5 else 'PHISHING' }}{% else %}--{% endif %}</span>
+            <span class="text-purple-700 font-mono text-xs">Scanned URL:</span>
+          </div>
+          <div id="scannedUrl" class="mt-1 px-3 py-2 rounded-lg bg-purple-50 neon-green font-mono text-purple-700 text-sm break-all border border-purple-300">{{ url if url is defined else '' }}</div>
+          <div class="mt-4">
+            <div class="flex items-center gap-2">
+              <span class="text-purple-700 font-semibold">Threat Level:</span>
+              <div class="flex items-center gap-1">
+                <div class="w-32 h-4 bg-purple-200 rounded-full overflow-hidden">
+                  <div id="meterFill" class="h-4 bg-gradient-to-r from-cyan-500 to-purple-600 meter-fill" style="{% if xx != -1 %}width: {{ (xx * 100)|round(0) }}%{% else %}width: 0%{% endif %}"></div>
+                </div>
+                <span id="threatPercent" class="text-purple-600 font-bold ml-2">{% if xx != -1 %}{{ ((1-xx) * 100)|round(0) }}%{% else %}--{% endif %}</span>
+              </div>
+            </div>
+            <div class="mt-2 flex gap-4">
+              <span id="safeBadge" class="px-2 py-1 rounded font-bold text-xs">{% if xx != -1 %}{{ 'No Threats' if xx >= 0.5 else 'Threat Detected' }}{% else %}--{% endif %}</span>
+              <span id="flagsBadge" class="px-2 py-1 rounded font-bold text-xs">{% if flags_count is defined %}{{ flags_count }} flags{% else %}--{% endif %}</span>
+            </div>
+          </div>
+          <div class="mt-4 grid grid-cols-2 gap-4">
+            <div class="bg-purple-50 rounded-lg p-3 neon-green border border-cyan-300">
+              <div class="text-xs text-purple-700">Domain Age</div>
+              <div id="domainAge" class="font-mono text-purple-600 text-lg">{% if domain_age is defined %}{{ domain_age }}{% else %}--{% endif %}</div>
+            </div>
+            <div class="bg-purple-50 rounded-lg p-3 neon-green border border-cyan-300">
+              <div class="text-xs text-purple-700">Suspicious Keywords</div>
+              <div id="keywords" class="font-mono text-purple-600 text-lg">{% if suspicious_keywords is defined %}{{ suspicious_keywords }}{% else %}--{% endif %}</div>
+            </div>
+            <div class="bg-purple-50 rounded-lg p-3 neon-green border border-cyan-300">
+              <div class="text-xs text-purple-700">HTTPS Status</div>
+              <div id="httpsStatus" class="font-mono text-purple-600 text-lg">{% if https_status is defined %}{{ https_status }}{% else %}--{% endif %}</div>
+            </div>
+            <dino v class="bg-purple-50 rounded-lg p-3 neon-green border border-cyan-300">
+              <div class="text-xs text-purple-700">Length Score</div>
+              <div id="lengthScore" class="font-mono text-purple-600 text-lg">{% if length_score is defined %}{{ length_score }}{% else %}--{% endif %}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Stats Panel -->
+    <div class="mt-10 w-full max-w-md px-4">
+      <div class="bg-white bg-opacity-80 rounded-2xl neon p-4 flex flex-col gap-2 border-2 border-purple-400">
+        <div class="flex justify-between items-center">
+          <span class="text-purple-700 font-bold">Total Scans</span>
+          <span id="totalScans" class="font-mono text-purple-600">{% if total_scans is defined %}{{ total_scans }}{% else %}--{% endif %}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-green-600 font-bold">Safe URLs</span>
+          <span id="safeUrls" class="font-mono text-green-600">{% if safe_urls is defined %}{{ safe_urls }}{% else %}--{% endif %}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-red-600 font-bold">Flagged URLs</span>
+          <span id="flaggedUrls" class="font-mono text-red-600">{% if flagged_urls is defined %}{{ flagged_urls }}{% else %}--{% endif %}</span>
+        </div>
+        <div class="flex justify-between items-center">
+          <span class="text-purple-700 font-bold">Last Scan Time</span>
+          <span id="lastScan" class="font-mono text-purple-600">{% if last_scan_time is defined %}{{ last_scan_time }}{% else %}--:--{% endif %}</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Inline JS for UI logic and mock data -->
+  <script>
+    // Glow particles (purely visual)
+    for (let i = 0; i < 18; i++) {
+      const p = document.createElement('div');
+      p.className = 'glow-particle';
+      p.style.width = `${8 + Math.random() * 16}px`;
+      p.style.height = p.style.width;
+      p.style.left = `${Math.random() * 100}%`;
+      p.style.top = `${Math.random() * 100}%`;
+      p.style.animationDuration = `${4 + Math.random() * 4}s`;
+      const container = document.getElementById('particles');
+      if (container) container.appendChild(p);
+    }
+
+    // Show loading animation and allow normal form POST to backend
+    function showLoading() {
+      const loadingAnim = document.getElementById('loadingAnim');
+      if (loadingAnim) loadingAnim.style.display = 'flex';
+      return true; // allow form to submit
+    }
+  </script>
+</body>
+</html>
+

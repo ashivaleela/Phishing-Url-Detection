@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phishing Detector</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body {
+      width: 450px;
+      height: 600px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #1a1a3e;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+    }
+    .container {
+      padding: 20px;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .container::-webkit-scrollbar {
+      width: 6px;
+    }
+    .container::-webkit-scrollbar-track {
+      background: rgba(255,255,255,0.1);
+    }
+    .container::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.3);
+      border-radius: 3px;
+    }
+    .container::-webkit-scrollbar-thumb:hover {
+      background: rgba(255,255,255,0.5);
+    }
+    .loader {
+      display: inline-block;
+      width: 24px;
+      height: 24px;
+      border: 3px solid rgba(255,255,255,0.3);
+      border-top: 3px solid #fff;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .hidden {
+      display: none !important;
+    }
+    .result-card {
+      animation: fadeIn 0.5s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .glow {
+      box-shadow: 0 0 20px rgba(103, 126, 234, 0.5);
+    }
+    .metric-card {
+      background: rgba(255, 255, 255, 0.95);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .metric-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="flex items-center justify-center gap-3 mb-5">
+      <div class="text-4xl">🛡️</div>
+      <h1 class="text-2xl font-bold text-white drop-shadow-lg">Phishing Detector</h1>
+    </div>
+
+    <!-- URL Input -->
+    <div id="inputSection" class="glass rounded-xl p-4 mb-4 glow">
+      <input id="urlInput" type="url" placeholder="Enter URL to scan..." 
+        class="w-full bg-white bg-opacity-90 text-gray-800 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-white shadow-sm"
+        autocomplete="off">
+      <button id="scanBtn" type="button" 
+        class="w-full bg-white text-purple-600 font-bold py-3 rounded-lg mt-3 hover:bg-opacity-90 active:scale-95 transition-all text-sm shadow-lg">
+        🔍 Scan URL
+      </button>
+      <div class="text-xs text-white text-center mt-3 opacity-80">Right-click any link → Scan with Phishing Detector</div>
+    </div>
+
+    <!-- Results -->
+    <div id="resultSection" class="hidden">
+      <div class="glass rounded-xl p-4 result-card">
+        <!-- Status Badge -->
+        <div class="flex items-center justify-between mb-4">
+          <span id="resultBadge" class="px-4 py-2 rounded-full font-bold text-sm text-white shadow-lg"></span>
+          <span id="threatPercent" class="text-2xl font-bold text-white">0%</span>
+        </div>
+        
+        <!-- Scanned URL -->
+        <div class="bg-white bg-opacity-20 rounded-lg px-3 py-2 mb-4">
+          <div class="text-xs text-white opacity-70 mb-1">Scanned URL</div>
+          <div id="scannedUrl" class="text-xs font-mono text-white break-all"></div>
+        </div>
+        
+        <!-- Threat Meter -->
+        <div class="mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-sm font-semibold text-white">Threat Level</span>
+            <span id="statusText" class="text-xs font-bold text-white"></span>
+          </div>
+          <div class="w-full h-4 bg-white bg-opacity-20 rounded-full overflow-hidden">
+            <div id="threatBar" class="h-4 bg-gradient-to-r from-red-400 to-red-600 transition-all duration-500 rounded-full"></div>
+          </div>
+        </div>
+
+        <!-- Metrics Grid -->       
+        <div class="grid grid-cols-2 gap-3 mb-3">
+          <div class="metric-card rounded-lg p-3 shadow-md">
+            <div class="text-purple-600 font-bold text-xs mb-1">🕐 Domain Age</div>
+            <div id="metricAge" class="text-gray-800 font-semibold text-sm">--</div>
+          </div>
+          <div class="metric-card rounded-lg p-3 shadow-md">
+            <div class="text-purple-600 font-bold text-xs mb-1">🔒 HTTPS</div>
+            <div id="metricHttps" class="text-gray-800 font-semibold text-sm">--</div>
+          </div>
+          <div class="metric-card rounded-lg p-3 shadow-md">
+            <div class="text-purple-600 font-bold text-xs mb-1">📏 Length</div>
+            <div id="metricLength" class="text-gray-800 font-semibold text-sm">--</div>
+          </div>
+          <div class="metric-card rounded-lg p-3 shadow-md">
+            <div class="text-purple-600 font-bold text-xs mb-1">🚩 Flags</div>
+            <div id="metricFlags" class="text-gray-800 font-semibold text-sm">--</div>
+          </div>
+        </div>
+
+        <!-- Keywords -->
+        <div class="metric-card rounded-lg p-3 shadow-md">
+          <div class="text-purple-600 font-bold text-xs mb-1">⚠️ Suspicious Keywords</div>
+          <div id="keywords" class="text-gray-800 text-xs font-mono">None</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error State -->
+    <div id="errorSection" class="hidden glass rounded-xl p-4 border-2 border-red-300">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-2xl">❌</span>
+        <span class="text-white font-bold">Error</span>
+      </div>
+      <p id="errorText" class="text-sm text-white"></p>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
