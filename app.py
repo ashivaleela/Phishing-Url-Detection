@@ -8,6 +8,8 @@ from sklearn import metrics
 import warnings
 import pickle
 import os
+import sys
+import types
 from datetime import date, datetime
 from dateutil.parser import parse as date_parse
 import json
@@ -18,6 +20,28 @@ project_root = os.path.dirname(os.path.abspath(__file__))
 os.chdir(project_root)
 
 from feature import FeatureExtraction
+
+
+def _install_sklearn_pickle_compatibility():
+    """Provide legacy sklearn module paths required by older pickles."""
+    try:
+        import sklearn.ensemble._gb as gb_module
+    except Exception:
+        return
+
+    legacy_module_name = "sklearn.ensemble._gb_losses"
+    if legacy_module_name in sys.modules:
+        return
+
+    legacy_module = types.ModuleType(legacy_module_name)
+    legacy_module.BinomialDeviance = gb_module.HalfBinomialLoss
+    legacy_module.MultinomialDeviance = gb_module.HalfMultinomialLoss
+    legacy_module.LeastSquaresError = gb_module.HalfSquaredError
+    legacy_module.ExponentialLoss = gb_module.ExponentialLoss
+    sys.modules[legacy_module_name] = legacy_module
+
+
+_install_sklearn_pickle_compatibility()
 
 model_path = os.path.join(project_root, "pickle", "model.pkl")
 with open(model_path, "rb") as f:

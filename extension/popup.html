@@ -4,11 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Phishing Detector</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     html, body {
       width: 450px;
-      height: 600px;
+      height: 580px;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       color: #1a1a3e;
@@ -16,148 +18,272 @@
       padding: 0;
       overflow: hidden;
     }
-    .glass {
-      background: rgba(255, 255, 255, 0.15);
-      backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-    }
     .container {
       padding: 20px;
       height: 100%;
       overflow-y: auto;
       overflow-x: hidden;
     }
-    .container::-webkit-scrollbar {
-      width: 6px;
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
     }
-    .container::-webkit-scrollbar-track {
-      background: rgba(255,255,255,0.1);
+    .header-icon {
+      font-size: 32px;
     }
-    .container::-webkit-scrollbar-thumb {
-      background: rgba(255,255,255,0.3);
-      border-radius: 3px;
+    .header-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      margin: 0;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.25);
     }
-    .container::-webkit-scrollbar-thumb:hover {
-      background: rgba(255,255,255,0.5);
+    .glass {
+      background: rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.35);
+      margin-bottom: 16px;
+    }
+    .url-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.95);
+      color: #1f2937;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+    }
+    .url-input:focus {
+      box-shadow: 0 0 0 2px #ffffff;
+    }
+    .scan-btn {
+      width: 100%;
+      background: #ffffff;
+      color: #6b21a8;
+      font-weight: 700;
+      font-size: 14px;
+      border: none;
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .scan-btn:hover:not(:disabled) {
+      opacity: 0.92;
+    }
+    .scan-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    .scan-btn:disabled {
+      opacity: 0.75;
+      cursor: not-allowed;
+    }
+    .hint-text {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.85);
+      text-align: center;
+      margin-top: 10px;
+    }
+    .hidden {
+      display: none !important;
     }
     .loader {
       display: inline-block;
-      width: 24px;
-      height: 24px;
-      border: 3px solid rgba(255,255,255,0.3);
-      border-top: 3px solid #fff;
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(107, 33, 168, 0.3);
+      border-top: 2.5px solid #6b21a8;
       border-radius: 50%;
-      animation: spin 1s linear infinite;
+      animation: spin 0.8s linear infinite;
     }
     @keyframes spin {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
     }
-    .hidden {
-      display: none !important;
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
     }
-    .result-card {
-      animation: fadeIn 0.5s ease;
+    .badge-safe {
+      background: #22c55e;
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
     }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+    .badge-phishing {
+      background: #ef4444;
+      color: #fff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 13px;
     }
-    .glow {
-      box-shadow: 0 0 20px rgba(103, 126, 234, 0.5);
+    .threat-percent {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .url-box {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .url-box-label {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.75);
+      margin-bottom: 4px;
+    }
+    .url-box-value {
+      font-size: 12px;
+      font-family: monospace;
+      color: #ffffff;
+      word-break: break-all;
+    }
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .meter-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+      background: #22c55e;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
     }
     .metric-card {
       background: rgba(255, 255, 255, 0.95);
-      transition: transform 0.2s, box-shadow 0.2s;
+      border-radius: 8px;
+      padding: 10px 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
     }
-    .metric-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    .metric-label {
+      color: #7e22ce;
+      font-weight: 700;
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .metric-value {
+      color: #1f2937;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .error-box {
+      border: 2px solid #fca5a5;
+      background: rgba(220, 38, 38, 0.25);
+    }
+    .error-title {
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .error-text {
+      color: #ffffff;
+      font-size: 13px;
+      margin: 0;
+      line-height: 1.4;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <!-- Header -->
-    <div class="flex items-center justify-center gap-3 mb-5">
-      <div class="text-4xl">🛡️</div>
-      <h1 class="text-2xl font-bold text-white drop-shadow-lg">Phishing Detector</h1>
+    <div class="header">
+      <span class="header-icon">🛡️</span>
+      <h1 class="header-title">Phishing Detector</h1>
     </div>
 
-    <!-- URL Input -->
-    <div id="inputSection" class="glass rounded-xl p-4 mb-4 glow">
-      <input id="urlInput" type="url" placeholder="Enter URL to scan..." 
-        class="w-full bg-white bg-opacity-90 text-gray-800 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-white shadow-sm"
-        autocomplete="off">
-      <button id="scanBtn" type="button" 
-        class="w-full bg-white text-purple-600 font-bold py-3 rounded-lg mt-3 hover:bg-opacity-90 active:scale-95 transition-all text-sm shadow-lg">
-        🔍 Scan URL
-      </button>
-      <div class="text-xs text-white text-center mt-3 opacity-80">Right-click any link → Scan with Phishing Detector</div>
+    <div id="inputSection" class="glass">
+      <input id="urlInput" class="url-input" type="url" placeholder="Enter URL to scan..." autocomplete="off">
+      <button id="scanBtn" class="scan-btn" type="button">🔍 Scan URL</button>
+      <div class="hint-text">Right-click any link → Scan with Phishing Detector</div>
     </div>
 
-    <!-- Results -->
     <div id="resultSection" class="hidden">
-      <div class="glass rounded-xl p-4 result-card">
-        <!-- Status Badge -->
-        <div class="flex items-center justify-between mb-4">
-          <span id="resultBadge" class="px-4 py-2 rounded-full font-bold text-sm text-white shadow-lg"></span>
-          <span id="threatPercent" class="text-2xl font-bold text-white">0%</span>
+      <div class="glass">
+        <div class="result-top">
+          <span id="resultBadge" class="badge-safe"></span>
+          <span id="threatPercent" class="threat-percent">0%</span>
         </div>
-        
-        <!-- Scanned URL -->
-        <div class="bg-white bg-opacity-20 rounded-lg px-3 py-2 mb-4">
-          <div class="text-xs text-white opacity-70 mb-1">Scanned URL</div>
-          <div id="scannedUrl" class="text-xs font-mono text-white break-all"></div>
+
+        <div class="url-box">
+          <div class="url-box-label">Scanned URL</div>
+          <div id="scannedUrl" class="url-box-value"></div>
         </div>
-        
-        <!-- Threat Meter -->
-        <div class="mb-4">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-sm font-semibold text-white">Threat Level</span>
-            <span id="statusText" class="text-xs font-bold text-white"></span>
+
+        <div>
+          <div class="meter-header">
+            <span>Threat Level</span>
+            <span id="statusText"></span>
           </div>
-          <div class="w-full h-4 bg-white bg-opacity-20 rounded-full overflow-hidden">
-            <div id="threatBar" class="h-4 bg-gradient-to-r from-red-400 to-red-600 transition-all duration-500 rounded-full"></div>
+          <div class="meter-track">
+            <div id="threatBar" class="meter-fill"></div>
           </div>
         </div>
 
-        <!-- Metrics Grid -->       
-        <div class="grid grid-cols-2 gap-3 mb-3">
-          <div class="metric-card rounded-lg p-3 shadow-md">
-            <div class="text-purple-600 font-bold text-xs mb-1">🕐 Domain Age</div>
-            <div id="metricAge" class="text-gray-800 font-semibold text-sm">--</div>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">🕐 Domain Age</div>
+            <div id="metricAge" class="metric-value">--</div>
           </div>
-          <div class="metric-card rounded-lg p-3 shadow-md">
-            <div class="text-purple-600 font-bold text-xs mb-1">🔒 HTTPS</div>
-            <div id="metricHttps" class="text-gray-800 font-semibold text-sm">--</div>
+          <div class="metric-card">
+            <div class="metric-label">🔒 HTTPS</div>
+            <div id="metricHttps" class="metric-value">--</div>
           </div>
-          <div class="metric-card rounded-lg p-3 shadow-md">
-            <div class="text-purple-600 font-bold text-xs mb-1">📏 Length</div>
-            <div id="metricLength" class="text-gray-800 font-semibold text-sm">--</div>
+          <div class="metric-card">
+            <div class="metric-label">📏 Length</div>
+            <div id="metricLength" class="metric-value">--</div>
           </div>
-          <div class="metric-card rounded-lg p-3 shadow-md">
-            <div class="text-purple-600 font-bold text-xs mb-1">🚩 Flags</div>
-            <div id="metricFlags" class="text-gray-800 font-semibold text-sm">--</div>
+          <div class="metric-card">
+            <div class="metric-label">🚩 Flags</div>
+            <div id="metricFlags" class="metric-value">--</div>
           </div>
         </div>
 
-        <!-- Keywords -->
-        <div class="metric-card rounded-lg p-3 shadow-md">
-          <div class="text-purple-600 font-bold text-xs mb-1">⚠️ Suspicious Keywords</div>
-          <div id="keywords" class="text-gray-800 text-xs font-mono">None</div>
+        <div class="metric-card">
+          <div class="metric-label">⚠️ Suspicious Keywords</div>
+          <div id="keywords" class="metric-value" style="font-family: monospace; font-size: 12px;">None</div>
         </div>
       </div>
     </div>
 
-    <!-- Error State -->
-    <div id="errorSection" class="hidden glass rounded-xl p-4 border-2 border-red-300">
-      <div class="flex items-center gap-2 mb-2">
-        <span class="text-2xl">❌</span>
-        <span class="text-white font-bold">Error</span>
-      </div>
-      <p id="errorText" class="text-sm text-white"></p>
+    <div id="errorSection" class="hidden glass error-box">
+      <div class="error-title">❌ Error</div>
+      <p id="errorText" class="error-text"></p>
     </div>
   </div>
 

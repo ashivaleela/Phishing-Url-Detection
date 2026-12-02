@@ -28,10 +28,14 @@ chrome.storage.local.get("lastUrl", (data) => {
 
 // Scan button click
 elements.scanBtn.addEventListener("click", () => {
-  const url = elements.urlInput.value.trim();
+  let url = elements.urlInput.value.trim();
   if (!url) {
     showError("Please enter a valid URL");
     return;
+  }
+  if (!/^https?:\/\//i.test(url)) {
+    url = "http://" + url;
+    elements.urlInput.value = url;
   }
   scanUrl(url);
 });
@@ -43,97 +47,100 @@ elements.urlInput.addEventListener("keypress", (e) => {
   }
 });
 
-function scanUrl(url) {
+async function scanUrl(url) {
   chrome.storage.local.set({ lastUrl: url });
+  setLoading(true);
+  hideOutput();
 
-  // Ask the background script to perform the fetch (avoids CORS/problems with popup)
-  chrome.runtime.sendMessage({ action: 'doScan', url }, (response) => {
-    if (!response) {
-      showError('No response from background script');
-      return;
+  try {
+    const response = await fetch(API_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.error || `Server error (${response.status})`);
     }
-    if (response.success) {
-      displayResult(response.data);
-    } else {
-      showError(response.error || 'Scan failed');
-    }
-  });
+    displayResult(data);
+  } catch (err) {
+    const msg =
+      err.message === "Failed to fetch"
+        ? "Cannot connect to Flask server at http://127.0.0.1:5000. Make sure app.py is running."
+        : err.message;
+    showError(msg);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function setLoading(isLoading) {
+  elements.scanBtn.disabled = isLoading;
+  elements.scanBtn.innerHTML = isLoading
+    ? '<span class="loader"></span> Scanning...'
+    : "🔍 Scan URL";
 }
 
 function displayResult(data) {
   const isSafe = data.safe;
   const threatPct = data.threat_percentage;
-  const safePct = 100 - threatPct; // Calculate safe percentage
+  const safePct = 100 - threatPct;
 
-  // Set badge
   if (isSafe) {
     elements.resultBadge.textContent = "✅ SAFE";
     elements.resultBadge.className =
       "px-4 py-2 rounded-full font-bold text-sm text-white bg-green-500 shadow-lg";
+    elements.threatPercent.textContent = `${safePct.toFixed(1)}%`;
+    elements.threatBar.style.width = `${safePct}%`;
   } else {
     elements.resultBadge.textContent = "⚠️ PHISHING";
     elements.resultBadge.className =
       "px-4 py-2 rounded-full font-bold text-sm text-white bg-red-500 shadow-lg";
-  }
-
-  // Set URL
-  elements.scannedUrl.textContent = data.url;
-
-  // Set threat meter - show safe percentage for safe URLs, threat percentage for phishing
-  if (isSafe) {
-    elements.threatPercent.textContent = `${safePct.toFixed(1)}%`;
-    elements.threatBar.style.width = `${safePct}%`;
-  } else {
     elements.threatPercent.textContent = `${threatPct}%`;
     elements.threatBar.style.width = `${threatPct}%`;
   }
-  
-  // Change bar color based on threat level
+
+  elements.scannedUrl.textContent = data.url;
+
   if (threatPct < 30) {
-    elements.threatBar.className = "h-4 bg-gradient-to-r from-green-400 to-green-600 transition-all duration-500 rounded-full";
+    elements.threatBar.className =
+      "h-4 bg-gradient-to-r from-green-400 to-green-600 transition-all duration-500 rounded-full";
   } else if (threatPct < 60) {
-    elements.threatBar.className = "h-4 bg-gradient-to-r from-yellow-400 to-orange-500 transition-all duration-500 rounded-full";
+    elements.threatBar.className =
+      "h-4 bg-gradient-to-r from-yellow-400 to-orange-500 transition-all duration-500 rounded-full";
   } else {
-    elements.threatBar.className = "h-4 bg-gradient-to-r from-red-400 to-red-600 transition-all duration-500 rounded-full";
+    elements.threatBar.className =
+      "h-4 bg-gradient-to-r from-red-400 to-red-600 transition-all duration-500 rounded-full";
   }
 
-  // Set status text
   elements.statusText.textContent = isSafe ? "No Threats Detected" : "Threat Detected";
-  elements.statusText.className = isSafe ? "text-xs font-bold text-white" : "text-xs font-bold text-white";
-
-  // Set metrics
-  elements.metricAge.textContent = data.domain_age || "--";
-  elements.metricHttps.textContent = data.https_status || "--";
-  elements.metricLength.textContent = data.length_score || "--";
-  elements.metricFlags.textContent = data.flags_count || "--";
+  elements.metricAge.textContent = data.domain_age ?? "--";
+  elements.metricHttps.textContent = data.https_status ?? "--";
+  elements.metricLength.textContent = data.length_score ?? "--";
+  elements.metricFlags.textContent = data.flags_count ?? "--";
   elements.keywords.textContent = data.suspicious_keywords || "None";
 
-  hideAll();
+  hideOutput();
   elements.resultSection.classList.remove("hidden");
 }
 
 function showError(message) {
-  hideAll();
+  hideOutput();
   elements.errorText.textContent = message;
   elements.errorSection.classList.remove("hidden");
 }
 
-function hideAll() {
-  elements.inputSection.classList.add("hidden");
+function hideOutput() {
   elements.resultSection.classList.add("hidden");
   elements.errorSection.classList.add("hidden");
 }
-
-// Show input initially
-elements.inputSection.classList.remove("hidden");
 
 // Check for URL from context menu on popup open
 chrome.storage.local.get("contextUrl", (data) => {
   if (data.contextUrl) {
     elements.urlInput.value = data.contextUrl;
-    // Clear it so it doesn't persist
     chrome.storage.local.remove("contextUrl");
-    // Auto-scan the URL
     scanUrl(data.contextUrl);
   }
 });
